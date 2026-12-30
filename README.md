@@ -21,10 +21,18 @@ A lightweight, from-scratch Python/NumPy 2D incompressible Navier–Stokes solve
   - *Advection:* 2nd-order conservative finite-volume fluxes integrated explicitly with Adams–Bashforth (AB2, using forward Euler on step 0).
   - *Diffusion:* 2nd-order Crank–Nicolson solved implicitly in Fourier space via 2D FFT using the exact discrete Laplacian eigenvalues.
 - **Pressure Projection:** Incremental pressure-correction Poisson solve:
-  $$\Delta_h (\delta p) = \frac{1}{\Delta t} \nabla_h \cdot \mathbf{u}^*$$
+
+  $$
+  \Delta_h (\delta p) = \frac{1}{\Delta t} \nabla_h \cdot \mathbf{u}^*
+  $$
+
   inverted spectrally via 2D FFT with zero-mean gauge pinning (`dp_hat[0, 0] = 0`, followed by `p -= mean(p)`).
 - **Immersed Solid Boundaries:** Implicit Brinkman volume penalization (default permeability `eta = 1e-4`) using `tanh`-smoothed signed distance fields:
-  $$\chi(X, Y) = \frac{1}{2}\left(1 - \tanh\left(\frac{\mathrm{sdf}(X, Y)}{0.5\,h}\right)\right)$$
+
+  $$
+  \chi(X, Y) = \frac{1}{2}\left(1 - \tanh\left(\frac{\mathrm{sdf}(X, Y)}{0.5\,h}\right)\right)
+  $$
+
   implemented for circular cylinders (`cylinder_mask`) and closed-trailing-edge NACA 4-digit cambered airfoils (`naca4_cascade_mask`).
 - **Inflow / Outflow:** $C^1$-smooth raised-cosine fringe zone on `[x_start, Lx]` that damps exiting wakes back toward a uniform target velocity. An integral feedback controller adjusts `u_fringe` to lock the mean axial velocity at the inlet control plane `x_inlet_ctrl` to `U_inf`.
 
@@ -50,7 +58,7 @@ Each script prints summary metrics to stdout, saves its corresponding `.png` fig
 
 ### 1. Taylor–Green Vortex Spatial Convergence
 
-Verified on a periodic $[0, 2\pi]^2$ domain with `nu = 0.05` and `T_final = 0.2` across grid resolutions $N \in \{16, 32, 64, 128\}$, scaling `dt` as $O(h)$ (`n_steps = ceil(T_final / (0.1 * h))`). The max-norm error $\|u - u_{\mathrm{exact}}\|_\infty$ aligns closely with the reference $N^{-2}$ slope across all tested resolutions, confirming 2nd-order spatial accuracy.
+Verified on a periodic $[0, 2\pi]^2$ domain with `nu = 0.05` and `T_final = 0.2` across grid resolutions $N \in \lbrace 16, 32, 64, 128 \rbrace$, scaling `dt` as $O(h)$ (`n_steps = ceil(T_final / (0.1 * h))`). The max-norm error $\lVert u - u_{\mathrm{exact}} \rVert_{\infty}$ aligns closely with the reference $N^{-2}$ slope across all tested resolutions, confirming 2nd-order spatial accuracy.
 
 ![Taylor-Green Vortex Spatial Convergence](taylor_green_convergence.png)
 
@@ -66,17 +74,23 @@ Simulated on a `20D × 12D` domain (`240 × 144`, `h = D/12`, blockage ~8.3%) wi
 
 ### 3. NACA 4415 Cascade Pitch-to-Chord Sweep (`Re = 100`)
 
-Evaluates an idealized linear cascade of NACA 4415 blades (`m = 0.04`, `p_loc = 0.40`, `t_thick = 0.15`) at a `20°` stagger angle over pitch-to-chord ratios $s/c \in \{0.8, 1.0, 1.2, 1.5, 1.8\}$. To eliminate mesh bias, the grid spacing is held fixed at `h = c/30` across all pitch ratios, with `Lx = 10c`, `dt = 0.005`, and time-averaging performed over `t ∈ [22, 30]`. The inlet reference plane is placed at `x = 1.5c`, the downstream wake traverse plane at `x = 4.5c` (`0.5c` downstream of the trailing edge), and the fringe starts at `x = 7.0c`.
+Evaluates an idealized linear cascade of NACA 4415 blades (`m = 0.04`, `p_loc = 0.40`, `t_thick = 0.15`) at a `20°` stagger angle over pitch-to-chord ratios $s/c \in \lbrace 0.8, 1.0, 1.2, 1.5, 1.8 \rbrace$. To eliminate mesh bias, the grid spacing is held fixed at `h = c/30` across all pitch ratios, with `Lx = 10c`, `dt = 0.005`, and time-averaging performed over `t ∈ [22, 30]`. The inlet reference plane is placed at `x = 1.5c`, the downstream wake traverse plane at `x = 4.5c` (`0.5c` downstream of the trailing edge), and the fringe starts at `x = 7.0c`.
 
 Stagnation pressure losses are decomposed using Denton's (1993) control-volume mixing analysis, conserving mass, $x$-momentum, and $y$-momentum from the traverse plane to an equivalent uniform mixed-out state ($u_m, v_m, p_m, P_{0,\mathrm{mixed}}$):
 
-$$\zeta_{\mathrm{total}} = \frac{\overline{P}_{0,\mathrm{in}} - P_{0,\mathrm{mixed}}}{q_{\mathrm{in}}}$$
+$$
+\zeta_{\mathrm{total}} = \frac{\bar P_{0,\mathrm{in}} - P_{0,\mathrm{mixed}}}{q_{\mathrm{in}}}
+$$
 
-$$\zeta_{\mathrm{profile}} = \frac{\overline{P}_{0,\mathrm{in}} - \overline{P}_{0,\mathrm{out}}}{q_{\mathrm{in}}}$$
+$$
+\zeta_{\mathrm{profile}} = \frac{\bar P_{0,\mathrm{in}} - \bar P_{0,\mathrm{out}}}{q_{\mathrm{in}}}
+$$
 
-$$\zeta_{\mathrm{mix}} = \frac{\overline{P}_{0,\mathrm{out}} - P_{0,\mathrm{mixed}}}{q_{\mathrm{in}}}$$
+$$
+\zeta_{\mathrm{mix}} = \frac{\bar P_{0,\mathrm{out}} - P_{0,\mathrm{mixed}}}{q_{\mathrm{in}}}
+$$
 
-where $\overline{P}_{0,\mathrm{in}}$ and $\overline{P}_{0,\mathrm{out}}$ are mass-flux-weighted stagnation pressures and $q_{\mathrm{in}} = \frac{1}{2}(\bar{u}_{\mathrm{in}}^2 + \bar{v}_{\mathrm{in}}^2)$ is the inlet dynamic head (with unit density $\rho = 1$).
+where $\bar P_{0,\mathrm{in}}$ and $\bar P_{0,\mathrm{out}}$ are mass-flux-weighted stagnation pressures and $q_{\mathrm{in}} = \frac{1}{2}(\bar u_{\mathrm{in}}^2 + \bar v_{\mathrm{in}}^2)$ is the inlet dynamic head (with unit density $\rho = 1$).
 
 Across the sweep, all three loss coefficients decrease monotonically as $s/c$ increases from `0.8` to `1.8`. At `Re = 100`, viscous profile/boundary-layer loss ($\zeta_{\mathrm{profile}}$) dominates over wake mixing loss ($\zeta_{\mathrm{mix}}$). In the two-passage vorticity comparison, the tighter cascade (`s/c = 0.8`) exhibits stronger passage blockage and thicker, closely interacting wakes compared to the wider pitch (`s/c = 1.5`).
 
